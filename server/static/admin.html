@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sổ xưởng</title>
+  <style>
+    :root {
+      --ink: #0e1412; --panel: #16201c; --line: #2a3a34; --paper: #c9d6cc;
+      --mute: #7a8f84; --gold: #e2a045; --warn: #c45c4a; --ok: #6aa37a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ink); color: var(--paper); font: 15px "Segoe UI", sans-serif; }
+    h1, h2 { margin: 0; font-family: Georgia, serif; }
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.2rem; margin-bottom: 12px; }
+    p { color: var(--mute); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 24px; border-bottom:1px solid var(--line); }
+    header small, .muted { color:var(--mute); }
+    .wallet { text-align:right; color:var(--gold); font-size:1.35rem; font-weight:700; }
+    .wallet small { display:block; font-size:.75rem; font-weight:400; }
+    button, input, select { font:inherit; border-radius:3px; padding:9px 11px; }
+    input, select { min-width:0; color:var(--paper); background:var(--panel); border:1px solid var(--line); }
+    button { color:var(--ink); background:var(--gold); border:0; font-weight:600; cursor:pointer; }
+    button.secondary { color:var(--paper); background:var(--panel); border:1px solid var(--line); }
+    button.danger { color:#fff; background:var(--warn); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .gate { max-width:440px; margin:12vh auto; padding:24px; border:1px solid var(--line); background:var(--panel); }
+    .gate form { display:grid; gap:10px; }
+    .gate p { line-height:1.5; }
+    #gateError, .error { color:#ff9b8a; min-height:1.2em; }
+    .hidden { display:none !important; }
+    nav { display:flex; gap:8px; padding:12px 24px; border-bottom:1px solid var(--line); }
+    nav button { color:var(--paper); background:transparent; border:1px solid var(--line); }
+    nav button.active { color:var(--ink); background:var(--gold); }
+    main { padding:20px 24px 48px; }
+    .grid { display:grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap:20px; }
+    .panel { padding:16px; border:1px solid var(--line); background:var(--panel); }
+    .run-list { display:flex; flex-direction:column; gap:6px; max-height:72vh; overflow:auto; }
+    .run-item { color:var(--paper); background:transparent; border:1px solid var(--line); text-align:left; font-weight:400; }
+    .run-item.active { border-color:var(--gold); }
+    .run-item small { display:block; margin-top:5px; color:var(--mute); }
+    .status.success, .active-text { color:var(--ok); }
+    .status.failed, .status.needs_edit, .inactive-text { color:var(--warn); }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; border:1px solid var(--line); background:var(--ink); font:12px Consolas, monospace; }
+    .table-wrap { overflow:auto; }
+    table { width:100%; border-collapse:collapse; min-width:780px; }
+    th, td { padding:10px 8px; text-align:left; vertical-align:middle; border-bottom:1px solid var(--line); }
+    th { color:var(--mute); font-size:.8rem; font-weight:500; }
+    td input, td select { width:100%; }
+    .toolbar { display:flex; gap:8px; align-items:end; flex-wrap:wrap; margin-bottom:16px; }
+    .field { display:grid; gap:5px; min-width:180px; }
+    .field label { color:var(--mute); font-size:.8rem; }
+    .notice { margin:12px 0; color:var(--ok); overflow-wrap:anywhere; }
+    code { overflow-wrap:anywhere; }
+    @media (max-width:760px) {
+      header { align-items:flex-start; padding:14px; }
+      nav { padding:10px 14px; overflow:auto; }
+      main { padding:14px; }
+      .grid { grid-template-columns:1fr; }
+      .run-list { max-height:30vh; }
+    }
+  </style>
+</head>
+<body>
+  <section id="gate" class="gate">
+    <h1>Sổ xưởng</h1>
+    <p id="gateIntro">Đăng nhập quản trị để tiếp tục.</p>
+    <form id="gateForm">
+      <input id="username" autocomplete="username" placeholder="Tên đăng nhập" required />
+      <input id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" required />
+      <button id="gateSubmit" type="submit">Đăng nhập</button>
+    </form>
+    <p id="gateError"></p>
+    <p id="passwordHint" class="muted hidden">Tài khoản lần đầu cần mật khẩu tối thiểu 12 ký tự.</p>
+  </section>
+
+  <div id="desk" class="hidden">
+    <header>
+      <div><h1>Sổ xưởng</h1><small>Quản lý lượt chạy, key client và key API</small></div>
+      <div style="display:flex;align-items:center;gap:18px">
+        <div class="wallet"><span id="balance">—</span><small id="walletStatus">Số dư ví Kling</small></div>
+        <button id="logout" class="secondary" type="button">Đăng xuất</button>
+      </div>
+    </header>
+    <nav>
+      <button class="active" data-page="runs" type="button">Lượt chạy</button>
+      <button data-page="clients" type="button">Key client</button>
+      <button data-page="providers" type="button">Key API bên thứ ba</button>
+    </nav>
+    <main>
+      <section id="page-runs" class="page">
+        <div class="grid">
+          <div class="panel"><h2>Các lượt gần đây</h2><div id="runs" class="run-list"></div></div>
+          <section id="detail" class="panel"><p>Chọn một lượt để xem trạng thái, nhật ký và thống kê.</p></section>
+        </div>
+      </section>
+      <section id="page-clients" class="page hidden">
+        <div class="panel">
+          <h2>Tạo key client</h2>
+          <div class="toolbar">
+            <div class="field"><label for="newClientName">Tên / mô tả</label><input id="newClientName" placeholder="Ví dụ: Máy khách A" /></div>
+            <div class="field"><label for="newClientProvider">Key API được gắn</label><select id="newClientProvider"></select></div>
+            <button id="createClient" type="button">Tạo key</button>
+          </div>
+          <p id="newClientResult" class="notice hidden"></p>
+          <div id="clientError" class="error"></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Tên</th><th>Key client</th><th>Key API gắn</th><th>Trạng thái</th><th>Đang làm</th><th>Lượt gần đây</th><th>Requests Kling</th><th>Responses Kling</th><th id="clientCostHeader">Phí video</th><th>Đã dùng gần nhất</th><th></th></tr></thead>
+              <tbody id="clientRows"></tbody></table>
+          </div>
+        </div>
+      </section>
+      <section id="page-providers" class="page hidden">
+        <div class="panel">
+          <h2>Thêm key API bên thứ ba</h2>
+          <div class="toolbar">
+            <div class="field"><label for="newProviderName">Tên / mô tả</label><input id="newProviderName" placeholder="Ví dụ: Kling chính" /></div>
+            <div class="field"><label for="newProviderSecret">Key API</label><input id="newProviderSecret" type="password" autocomplete="off" /></div>
+            <button id="createProvider" type="button">Lưu key API</button>
+          </div>
+          <div id="providerError" class="error"></div>
+          <p class="muted">Key API được lưu trên máy chủ, chỉ hiển thị dạng che. Tắt key sẽ gỡ key đó khỏi các client đang gắn.</p>
+          <div class="table-wrap">
+            <table><thead><tr><th>Tên</th><th>Key API</th><th>Client đang gắn</th><th>Trạng thái</th><th>Requests Kling</th><th>Responses Kling</th><th id="providerCostHeader">Phí video</th><th>Cập nhật</th></tr></thead>
+              <tbody id="providerRows"></tbody></table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const fmt = n => Number(n || 0).toLocaleString("vi-VN") + " đ";
+    let setupMode = false;
+    let overview = null;
+    let selectedRun = "";
+    let currentPage = "runs";
+
+    async function request(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401 && path !== "/admin/api/login") {
+        showGate(false);
+        throw new Error("Phiên đăng nhập hết hạn");
+      }
+      if (!response.ok) throw new Error(data.detail || ("HTTP " + response.status));
+      return data;
+    }
+
+    function showGate(isSetup) {
+      setupMode = isSetup;
+      $("gate").classList.remove("hidden");
+      $("desk").classList.add("hidden");
+      $("gateIntro").textContent = isSetup
+        ? "Tạo tài khoản quản trị đầu tiên. Mật khẩu sẽ được lưu dưới dạng băm."
+        : "Đăng nhập bằng tài khoản quản trị.";
+      $("gateSubmit").textContent = isSetup ? "Tạo tài khoản" : "Đăng nhập";
+      $("password").autocomplete = isSetup ? "new-password" : "current-password";
+      $("passwordHint").classList.toggle("hidden", !isSetup);
+      $("gateError").textContent = "";
+    }
+
+    async function enterDesk() {
+      $("gate").classList.add("hidden");
+      $("desk").classList.remove("hidden");
+      await refresh();
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement("td");
+      cell.textContent = value == null ? "" : String(value);
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function providerOptions(selected, activeOnly = true) {
+      return (overview?.providerKeys || [])
+        .filter(key => !activeOnly || key.active)
+        .map(key => `<option value="${key.id}" ${String(key.id) === String(selected) ? "selected" : ""}>${escapeText(key.name)} · ${escapeText(key.keyMasked)}</option>`)
+        .join("");
+    }
+
+    function escapeText(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+    }
+
+    function renderClients() {
+      const list = overview?.clientKeys || [];
+      $("newClientProvider").innerHTML = providerOptions("");
+      $("newClientProvider").disabled = !(overview?.providerKeys || []).some(key => key.active);
+      const body = $("clientRows");
+      body.replaceChildren();
+      list.forEach(item => {
+        const row = document.createElement("tr");
+        const name = document.createElement("td");
+        const nameInput = document.createElement("input");
+        nameInput.value = item.name;
+        name.appendChild(nameInput);
+        row.appendChild(name);
+        addCell(row, item.keyMasked);
+        const providerCell = document.createElement("td");
+        const providerSelect = document.createElement("select");
+        providerSelect.innerHTML = providerOptions(item.providerKeyId);
+        providerCell.appendChild(providerSelect);
+        row.appendChild(providerCell);
+        const statusCell = addCell(row, item.active ? "Hoạt động" : "Đã thu hồi");
+        statusCell.className = item.active ? "active-text" : "inactive-text";
+        const activity = document.createElement("td");
+        const activeRuns = item.activeRuns || [];
+        activity.textContent = activeRuns.length
+          ? activeRuns.map(run => run.status + " · " + (run.step || run.id)).join("\n")
+          : "Không chạy";
+        activity.style.whiteSpace = "pre-line";
+        row.appendChild(activity);
+        const history = document.createElement("td");
+        (item.recentRuns || []).forEach(run => {
+          const open = document.createElement("button");
+          open.className = "secondary";
+          open.style.margin = "2px";
+          open.textContent = run.id + " · " + run.status;
+          open.onclick = () => showRun(run.id);
+          history.appendChild(open);
+        });
+        if (!history.children.length) history.textContent = "Chưa có lượt";
+        row.appendChild(history);
+        addCell(row, item.requests);
+        addCell(row, item.responses);
+        addCell(row, fmt(item.videoFeeVnd));
+        addCell(row, item.lastUsedAt || "Chưa sử dụng");
+        const action = document.createElement("td");
+        const save = document.createElement("button");
+        save.className = "secondary";
+        save.textContent = "Lưu";
+        save.onclick = async () => {
+          try {
+            await request("/admin/api/client-keys/" + item.id, {
+              method: "PATCH",
+              body: JSON.stringify({
+                name: nameInput.value.trim(),
+                providerKeyId: providerSelect.value ? Number(providerSelect.value) : null,
+                active: item.active,
+              }),
+            });
+            await refresh();
+          } catch (error) { $("clientError").textContent = error.message; }
+        };
+        const revoke = document.createElement("button");
+        revoke.className = item.active ? "danger" : "secondary";
+        revoke.style.marginLeft = "5px";
+        revoke.textContent = item.active ? "Thu hồi" : "Đã thu hồi";
+        revoke.disabled = !item.active;
+        revoke.onclick = async () => {
+          if (!confirm("Thu hồi key client này? Các ứng dụng đang dùng key sẽ không gọi được server nữa.")) return;
+          try {
+            await request("/admin/api/client-keys/" + item.id, {
+              method: "PATCH",
+              body: JSON.stringify({
+                name: nameInput.value.trim(),
+                providerKeyId: providerSelect.value ? Number(providerSelect.value) : null,
+                active: false,
+              }),
+            });
+            await refresh();
+          } catch (error) { $("clientError").textContent = error.message; }
+        };
+        action.append(save, revoke);
+        row.appendChild(action);
+        body.appendChild(row);
+      });
+      if (!list.length) body.innerHTML = '<tr><td colspan="11" class="muted">Chưa có key client.</td></tr>';
+    }
+
+    function renderProviders() {
+      const body = $("providerRows");
+      body.replaceChildren();
+      (overview?.providerKeys || []).forEach(item => {
+        const row = document.createElement("tr");
+        const nameCell = document.createElement("td");
+        const name = document.createElement("input");
+        name.value = item.name;
+        nameCell.appendChild(name);
+        row.appendChild(nameCell);
+        addCell(row, item.keyMasked);
+        addCell(row, item.clientCount);
+        const statusCell = addCell(row, item.active ? "Hoạt động" : "Đã tắt");
+        statusCell.className = item.active ? "active-text" : "inactive-text";
+        addCell(row, item.requests);
+        addCell(row, item.responses);
+        addCell(row, fmt(item.videoFeeVnd));
+        const action = document.createElement("td");
+        const secret = document.createElement("input");
+        secret.type = "password";
+        secret.autocomplete = "off";
+        secret.placeholder = "Để trống để giữ key";
+        const active = document.createElement("input");
+        active.type = "checkbox";
+        active.checked = item.active;
+        active.title = "Key đang hoạt động";
+        const save = document.createElement("button");
+        save.className = "secondary";
+        save.textContent = "Lưu";
+        save.onclick = async () => {
+          try {
+            await request("/admin/api/provider-keys/" + item.id, {
+              method: "PATCH",
+              body: JSON.stringify({
+                name: name.value.trim(),
+                apiKey: secret.value.trim() || null,
+                active: active.checked,
+              }),
+            });
+            $("providerError").textContent = "";
+            await refresh();
+          } catch (error) { $("providerError").textContent = error.message; }
+        };
+        action.append(secret, active, save);
+        row.appendChild(action);
+        body.appendChild(row);
+      });
+      if (!body.children.length) body.innerHTML = '<tr><td colspan="8" class="muted">Chưa có key API.</td></tr>';
+    }
+
+    function renderRuns() {
+      const box = $("runs");
+      box.replaceChildren();
+      (overview?.runs || []).forEach(run => {
+        const button = document.createElement("button");
+        button.className = "run-item" + (run.id === selectedRun ? " active" : "");
+        const id = document.createElement("span");
+        id.textContent = run.id;
+        const detail = document.createElement("small");
+        detail.textContent = (run.status || "") + " · " + (run.step || "") +
+          " · " + (run.usage?.requests || 0) + " req · " + fmt(run.usage?.videoFeeVnd);
+        button.append(id, detail);
+        button.onclick = () => openRun(run.id);
+        box.appendChild(button);
+      });
+      if (!box.children.length) box.textContent = "Chưa có lượt.";
+    }
+
+    async function openRun(id) {
+      selectedRun = id;
+      renderRuns();
+      const run = await request("/admin/api/runs/" + encodeURIComponent(id));
+      const detail = $("detail");
+      detail.replaceChildren();
+      const title = document.createElement("h2");
+      title.textContent = run.id;
+      const status = document.createElement("p");
+      status.className = "status " + (run.status || "");
+      status.textContent = (run.status || "") + " — " + (run.step || "");
+      const stats = document.createElement("p");
+      stats.textContent = "Request API: " + (run.usage?.requests || 0) +
+        " · Response API: " + (run.usage?.responses || 0) +
+        " · Phí video (" + fmt(overview?.videoPriceVnd) + "/video): " + fmt(run.usage?.videoFeeVnd);
+      detail.append(title, status, stats);
+      [["Nhật ký khách", run.publicLog], ["Nhật ký nội bộ", run.internalLog]].forEach(([label, entries]) => {
+        const heading = document.createElement("p");
+        heading.textContent = label;
+        const pre = document.createElement("pre");
+        pre.textContent = (entries || []).map(entry => entry.t + "  " + entry.m).join("\n") || "(trống)";
+        detail.append(heading, pre);
+      });
+    }
+
+    async function showRun(id) {
+      currentPage = "runs";
+      document.querySelectorAll("nav button").forEach(item => item.classList.remove("active"));
+      document.querySelector('nav button[data-page="runs"]').classList.add("active");
+      document.querySelectorAll(".page").forEach(page => page.classList.add("hidden"));
+      $("page-runs").classList.remove("hidden");
+      await openRun(id);
+    }
+
+    async function refresh() {
+      overview = await request("/admin/api/overview");
+      const price = fmt(overview.videoPriceVnd);
+      $("clientCostHeader").textContent = "Phí tính · " + price + "/video";
+      $("providerCostHeader").textContent = "Phí tính · " + price + "/video";
+      const wallet = overview.wallet || {};
+      $("balance").textContent = overview.walletError ? "Lỗi ví" : fmt(wallet.balance);
+      $("walletStatus").textContent = overview.walletError || "Số dư ví key API đầu tiên đang hoạt động";
+      renderRuns();
+      renderClients();
+      renderProviders();
+      if (selectedRun && (overview.runs || []).some(run => run.id === selectedRun)) {
+        await openRun(selectedRun);
+      }
+    }
+
+    $("gateForm").onsubmit = async event => {
+      event.preventDefault();
+      $("gateError").textContent = "";
+      const body = JSON.stringify({ username: $("username").value.trim(), password: $("password").value });
+      try {
+        await request(setupMode ? "/admin/api/bootstrap" : "/admin/api/login", {
+          method: "POST", body,
+        });
+        await enterDesk();
+      } catch (error) {
+        $("gateError").textContent = error.message;
+      }
+    };
+
+    $("createClient").onclick = async () => {
+      $("clientError").textContent = "";
+      $("newClientResult").classList.add("hidden");
+      try {
+        const data = await request("/admin/api/client-keys", {
+          method: "POST",
+          body: JSON.stringify({
+            name: $("newClientName").value.trim(),
+            providerKeyId: Number($("newClientProvider").value),
+          }),
+        });
+        const result = $("newClientResult");
+        result.textContent = "Hãy sao chép key này ngay; server không lưu bản rõ và sẽ không hiển thị lại: " + data.clientKey;
+        result.classList.remove("hidden");
+        $("newClientName").value = "";
+        await refresh();
+      } catch (error) { $("clientError").textContent = error.message; }
+    };
+
+    $("createProvider").onclick = async () => {
+      $("providerError").textContent = "";
+      try {
+        await request("/admin/api/provider-keys", {
+          method: "POST",
+          body: JSON.stringify({
+            name: $("newProviderName").value.trim(),
+            apiKey: $("newProviderSecret").value.trim(),
+            active: true,
+          }),
+        });
+        $("newProviderName").value = "";
+        $("newProviderSecret").value = "";
+        await refresh();
+      } catch (error) { $("providerError").textContent = error.message; }
+    };
+
+    $("logout").onclick = async () => {
+      try {
+        await request("/admin/api/logout", { method: "POST", body: "{}" });
+        showGate(false);
+      } catch (error) {
+        $("gateError").textContent = error.message;
+      }
+    };
+
+    document.querySelectorAll("nav button").forEach(button => {
+      button.onclick = () => {
+        currentPage = button.dataset.page;
+        document.querySelectorAll("nav button").forEach(item => item.classList.remove("active"));
+        document.querySelectorAll(".page").forEach(page => page.classList.add("hidden"));
+        button.classList.add("active");
+        $("page-" + button.dataset.page).classList.remove("hidden");
+        if (currentPage !== "runs") refresh().catch(error => {
+          $(currentPage === "clients" ? "clientError" : "providerError").textContent = error.message;
+        });
+      };
+    });
+
+    (async () => {
+      try {
+        const state = await request("/admin/api/setup");
+        if (state.setupNeeded) {
+          showGate(true);
+          return;
+        }
+        await enterDesk();
+      } catch (error) {
+        showGate(false);
+        $("gateError").textContent = error.message;
+      }
+    })();
+
+    setInterval(() => {
+      if (!$("desk").classList.contains("hidden") && currentPage === "runs") refresh().catch(error => {
+        $("walletStatus").textContent = error.message;
+      });
+    }, 10000);
+  </script>
+</body>
+</html>

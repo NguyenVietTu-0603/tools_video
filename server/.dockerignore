@@ -1,0 +1,12 @@
+# Bỏ qua mọi thứ, chỉ giữ những gì server cần khi build image
+*
+!app.py
+!admin_store.py
+!config.py
+!elevenlabs.py
+!gemini.py
+!kling.py
+!pipeline.py
+!ai_master_prompt.txt
+!requirements.txt
+!static/

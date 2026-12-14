@@ -1,0 +1,1 @@
+# Studio client — UI only

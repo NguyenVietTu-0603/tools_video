@@ -1,0 +1,396 @@
+# MASTER TASK: COMPLETE YOUTUBE PRODUCTION WORKFLOW (M4–M10)
+
+## 1. Mục tiêu
+
+Bạn đang tiếp tục phát triển một dự án hiện có tên Video Generation Studio / Xưởng Video AI.
+
+Nhiệm vụ của bạn là hoàn thiện toàn bộ quy trình YouTube Production từ M4 đến M10, tích hợp trực tiếp vào kiến trúc hiện tại.
+
+Đây là một nhiệm vụ triển khai tổng thể. Bạn được phép tự chia nhỏ thành các giai đoạn kỹ thuật nội bộ, tự lập kế hoạch, triển khai, kiểm thử, sửa lỗi và tiếp tục cho đến khi hoàn thành toàn bộ phạm vi.
+
+KHÔNG dừng lại để chờ người dùng phê duyệt sau từng milestone.
+
+Chỉ báo cáo nghiệm thu tổng thể khi đã hoàn thành các tiêu chí cuối cùng hoặc khi thực sự gặp trở ngại không thể tự giải quyết.
+
+## 2. Kiến trúc và dữ liệu hiện tại
+
+Trước khi chỉnh sửa code, hãy khảo sát lại toàn bộ dự án và xác minh kiến trúc thực tế.
+
+Các thông tin kiến trúc đã biết:
+
+- Desktop application sử dụng React UI chạy trong pywebview.
+- Backend sử dụng Python và FastAPI.
+- Project và Production Project đã có cơ chế lưu trữ riêng.
+- `production.json` lưu dữ liệu YouTube Production.
+- `job.json` tiếp tục lưu dữ liệu Job của workflow video thông thường.
+- Gemini service hiện có và được triển khai phía server.
+- Hệ thống batch video và pipeline Kling hiện có.
+- Các workflow video cũ phải được bảo toàn.
+
+Các module quan trọng cần khảo sát:
+
+- `production.py`
+- `web_bridge.py`
+- `api.py`
+- `gemini.py`
+- `app.py`
+- `pipeline.py`
+- `kling.py`
+- `config.py`
+- `admin_store.py`
+- `App.tsx`
+- `YouTubeProductionPage.tsx`
+- `ProductionConceptStage.tsx`
+- `ProductionScriptStage.tsx`
+- `ProductionReferenceStage.tsx`
+- `types.ts`
+- `bridge.ts`
+
+Danh sách trên chỉ là điểm bắt đầu. Hãy kiểm tra cấu trúc thực tế, không giả định rằng tất cả tên file hoặc chức năng vẫn giống mô tả.
+
+## 3. Những thành phần đã hoàn thành và không được triển khai lại
+
+### M1 – Project Setup
+Đã hoàn thành.
+
+### M2 – Concept & Script Development
+Đã hoàn thành.
+
+Bao gồm:
+- Tạo nhiều concept.
+- Chọn concept.
+- Phát triển kịch bản theo section.
+- Chỉnh sửa section hoặc đoạn văn bằng Gemini.
+- Xem trước thay đổi trước khi áp dụng.
+- Version history và khôi phục.
+
+### M3 – Reference Analysis & Visual Bible
+Đã hoàn thành.
+
+Bao gồm:
+- Upload và quản lý ảnh tham chiếu.
+- Phân tích ảnh bằng Gemini multimodal.
+- Tổng hợp thông tin Observable / Inferred / Recommendation.
+- Character Bible.
+- Environment Bible.
+- Visual Style Bible.
+- Master Visual Prompt.
+- Approval, versioning và dependency invalidation.
+
+Hãy tái sử dụng các chức năng này. Chỉ sửa khi phát hiện lỗi hoặc thiếu khả năng tích hợp thực sự.
+
+## 4. Phạm vi triển khai
+
+### M4 – Scene & Shot Planning
+
+Chuyển kịch bản đã duyệt thành cấu trúc sản xuất gồm Scene và Shot.
+
+Yêu cầu:
+
+- Một Scene có thể chứa nhiều Shot.
+- Mỗi Shot phải có ID ổn định.
+- Mỗi Shot liên kết với section hoặc đoạn kịch bản.
+- Liên kết Character Bible và Environment Bible phù hợp.
+- Liên kết Visual Style Bible.
+- Mô tả nội dung hình ảnh, hành động, nhân vật và bối cảnh.
+- Góc máy, camera movement, bố cục, cảm xúc và thời lượng.
+- Prompt tạo ảnh và prompt tạo video.
+- Hỗ trợ sắp xếp, thêm, xóa, nhân bản và chỉnh sửa Scene/Shot.
+- Có AI hỗ trợ tạo Shot từ kịch bản.
+- Có khả năng tạo lại hoặc chỉnh sửa riêng một Shot.
+- Có màn hình preview và approval.
+- Không giới hạn tổng số Shot ở tầng ProductionProject.
+
+Nguyên tắc bắt buộc:
+
+Mỗi Shot là một video độc lập. Không bắt buộc Shot sau phải sử dụng frame cuối của Shot trước. Không xây dựng hệ thống phụ thuộc chuyển động liên tục giữa các Shot.
+
+### M5 – Storyboard
+
+Tạo storyboard image đại diện cho từng Shot.
+
+Yêu cầu:
+
+- Tạo ảnh riêng cho từng Shot.
+- Hỗ trợ lựa chọn model và cấu hình tạo ảnh phù hợp với dịch vụ thực tế.
+- Prompt phải sử dụng Visual Bible và thông tin Shot.
+- Hỗ trợ tạo lại, chỉnh sửa prompt và thay ảnh.
+- Lưu nhiều phiên bản ảnh.
+- Hiển thị danh sách Shot và ảnh tương ứng.
+- Duyệt storyboard trước khi chuyển tiếp.
+- Không đồng nhất Storyboard Reference với Start Frame hoặc End Frame.
+- Cho phép dùng ảnh storyboard làm Start Frame nếu người dùng xác nhận và ảnh phù hợp.
+
+Không giả định có API tạo ảnh nếu chưa xác minh dịch vụ và khả năng thực tế.
+
+### M6 – Asset Preparation
+
+Chuẩn bị tài nguyên trước khi tạo video.
+
+Yêu cầu:
+
+- Quản lý ảnh storyboard.
+- Quản lý Start Frame và End Frame.
+- Quản lý ảnh tham chiếu nhân vật, bối cảnh.
+- Quản lý asset riêng cho từng Shot.
+- Kiểm tra định dạng, dung lượng và kích thước ảnh.
+- Kiểm tra prompt, model, duration và các tham số được provider hỗ trợ.
+- Tạo prompt cuối cùng cho từng Shot.
+- Cho phép người dùng xem và chỉnh sửa trước khi duyệt.
+- Không tự động sử dụng End Frame nếu người dùng chưa yêu cầu.
+- Lưu lịch sử và version.
+
+### M7 – Video Generation
+
+Đây là phần quan trọng nhất.
+
+Tận dụng hệ thống `batch_video`, pipeline Kling và các module tạo video hiện có.
+
+Không xây dựng lại hệ thống tạo video độc lập nếu có thể mở rộng hệ thống hiện tại.
+
+Yêu cầu:
+
+- Tạo video riêng cho từng Shot.
+- Hỗ trợ chạy nhiều Shot song song.
+- Có concurrency limit cấu hình được.
+- Có queue quản lý công việc.
+- Theo dõi trạng thái từng Shot.
+- Theo dõi tiến độ tổng thể.
+- Retry khi lỗi.
+- Checkpoint và resume sau khi ứng dụng hoặc server khởi động lại.
+- Chống gửi request trùng bằng idempotency.
+- Xử lý timeout, quota, lỗi mạng và provider error.
+- Không để thứ tự hoàn thành request làm thay đổi thứ tự Shot.
+- Lưu video output, provider job ID, model, duration, prompt và thông tin chi phí nếu provider cung cấp.
+- Hỗ trợ xem trước và tạo lại riêng từng Shot.
+- Có khả năng tiếp tục những Shot thất bại mà không tạo lại những Shot đã thành công.
+- Có cơ chế hủy công việc phù hợp với khả năng provider.
+- Hiển thị rõ lỗi và trạng thái thực tế.
+
+Không giả định tất cả model hỗ trợ cùng duration, aspect ratio, Start Frame hoặc End Frame. Phải kiểm tra capability của từng provider.
+
+### M8 – Voice & Audio
+
+Xây dựng module Voice & Audio độc lập.
+
+Tích hợp ElevenLabs theo hướng có thể cấu hình API key sau này.
+
+Yêu cầu:
+
+- Chuyển kịch bản thành voice-over.
+- Hỗ trợ chọn voice.
+- Cấu hình tốc độ và các tham số được API hỗ trợ.
+- Tạo audio theo section hoặc toàn bộ kịch bản.
+- Preview và nghe lại audio.
+- Tạo lại từng đoạn.
+- Lưu audio và metadata.
+- Theo dõi thời lượng thực tế.
+- Quản lý các phiên bản audio.
+- Hỗ trợ nhạc nền và sound effect như các asset độc lập nếu phù hợp với kiến trúc.
+- Không bắt buộc ElevenLabs phải hoạt động nếu chưa có API key.
+- Không giả lập trạng thái thành công khi chưa gọi được dịch vụ.
+
+### M9 – Subtitle & Timeline
+
+Kết hợp video, voice-over, subtitle và audio thành cấu trúc timeline.
+
+Yêu cầu:
+
+- Quản lý thứ tự Scene và Shot.
+- Tạo timeline dựa trên video output thực tế.
+- Tích hợp audio voice-over.
+- Đồng bộ subtitle với audio.
+- Hỗ trợ SRT.
+- Chỉnh sửa nội dung và thời gian subtitle.
+- Quản lý nhạc nền và sound effect.
+- Điều chỉnh thời điểm bắt đầu, kết thúc và thời lượng asset.
+- Kiểm tra khoảng trống, chồng lấn và sai lệch thời gian.
+- Cho phép preview tổng thể.
+- Không tự động sửa nội dung kịch bản gốc khi chỉnh sửa subtitle.
+
+### M10 – Export & CapCut
+
+Hoàn thiện đầu ra sản phẩm.
+
+Yêu cầu:
+
+1. Universal Export:
+   - Video và audio.
+   - Subtitle SRT.
+   - JSON Timeline.
+   - Manifest.
+   - Các asset cần thiết.
+   - Thư mục output có cấu trúc rõ ràng.
+
+2. CapCut:
+   - Khảo sát định dạng project thực tế.
+   - Chỉ triển khai Native CapCut Project khi xác minh được khả năng tương thích.
+   - Không tuyên bố hỗ trợ nếu chưa kiểm tra mở project thành công.
+   - Nếu chưa thể tạo project native, cung cấp gói tài nguyên và timeline có thể nhập hoặc dựng lại trong CapCut.
+
+3. Kiểm tra:
+   - Asset tồn tại.
+   - File hợp lệ.
+   - Timeline không tham chiếu file thiếu.
+   - Subtitle và audio có thể sử dụng.
+   - Output không ghi đè dữ liệu cũ ngoài ý muốn.
+
+## 5. Nguyên tắc kiến trúc bắt buộc
+
+### A. Không phá vỡ hệ thống cũ
+
+Bảo toàn:
+- single_video
+- transition_video
+- batch_video
+- ai_video
+
+Không thay đổi hành vi cũ nếu không cần thiết.
+
+### B. Tách Production Data và Video Job
+
+Tiếp tục sử dụng `production.json` cho dữ liệu YouTube Production.
+
+Không biến toàn bộ ProductionProject thành một Job video thông thường.
+
+Có thể tạo Job hoặc nhóm Job từ Shot để tận dụng pipeline hiện tại.
+
+### C. Quản lý dependency
+
+Khi dữ liệu nguồn thay đổi:
+
+- Xác định dữ liệu downstream thực sự bị ảnh hưởng.
+- Đánh dấu cần xem xét hoặc duyệt lại.
+- Không xóa kết quả cũ.
+- Không tự động tạo lại toàn bộ sản phẩm.
+
+### D. Approval Gate
+
+Mỗi giai đoạn có trạng thái rõ ràng.
+
+Không tự động chuyển qua các giai đoạn chỉ vì AI đã tạo xong nội dung.
+
+Người dùng phải có khả năng xem trước, chỉnh sửa và xác nhận.
+
+### E. Versioning và Recovery
+
+- Dữ liệu phải có version.
+- Khôi phục tạo version mới.
+- Không xóa lịch sử.
+- Không mất dữ liệu khi ứng dụng hoặc server khởi động lại.
+- Có cơ chế phục hồi công việc đang chạy.
+
+### F. API Key và bảo mật
+
+- API key chỉ lưu ở phía server hoặc cơ chế bảo mật phù hợp.
+- Không lưu API key trong `production.json`.
+- Không trả API key về React.
+- Không ghi API key vào log.
+- Validate dữ liệu từ client.
+
+## 6. Giao diện người dùng
+
+Tích hợp các giai đoạn vào YouTube Production hiện tại.
+
+Yêu cầu:
+
+- Giao diện thống nhất.
+- Dễ theo dõi tiến độ.
+- Có trạng thái từng giai đoạn.
+- Có trạng thái từng Scene/Shot.
+- Có preview nội dung và media.
+- Có nút tạo, chỉnh sửa, duyệt và tạo lại.
+- Có thông báo lỗi rõ ràng.
+- Không làm giao diện cũ bị thay đổi ngoài phạm vi.
+- Hỗ trợ màn hình có nhiều Shot và asset mà không gây quá tải.
+
+Không chỉ xây dựng giao diện minh họa. Mọi nút thao tác phải kết nối chức năng backend thực tế.
+
+## 7. Cách thức làm việc
+
+Bạn được phép chia công việc nội bộ thành các nhóm kỹ thuật hoặc milestone.
+
+Tuy nhiên:
+
+- Không cần dừng lại chờ người dùng duyệt từng milestone.
+- Không yêu cầu người dùng xác nhận những quyết định kỹ thuật thông thường có thể giải quyết từ kiến trúc hiện tại.
+- Chủ động khảo sát code, thiết kế và triển khai.
+- Khi thiếu thông tin API, hãy kiểm tra tài liệu chính thức và code hiện có.
+- Nếu một dịch vụ chưa có key, triển khai phần tích hợp có thể kiểm thử bằng mock và ghi rõ phần cần xác minh thật.
+- Nếu có nhiều phương án, ưu tiên phương án ít phá vỡ kiến trúc hiện tại nhất.
+- Không tự ý thay thế công nghệ hoặc viết lại ứng dụng.
+
+Không được bỏ qua một giai đoạn chỉ để báo cáo hoàn thành nhanh hơn.
+
+## 8. Kiểm thử bắt buộc
+
+Sau khi hoàn thành:
+
+1. Chạy toàn bộ Python tests.
+2. Chạy client tests.
+3. Chạy lint.
+4. Chạy production build.
+5. Kiểm tra tương thích dữ liệu M1–M3.
+6. Kiểm tra workflow video cũ.
+7. Kiểm tra toàn bộ YouTube Production workflow.
+8. Kiểm tra việc khởi động lại app/server khi có công việc đang chạy.
+9. Kiểm tra các trường hợp lỗi API và retry.
+10. Kiểm tra export output.
+
+Tạo hoặc cập nhật integration tests cho luồng:
+
+Project Setup
+→ Concept
+→ Script
+→ Reference Analysis
+→ Visual Bible
+→ Scene/Shot
+→ Storyboard
+→ Asset Preparation
+→ Video Generation
+→ Voice & Audio
+→ Subtitle & Timeline
+→ Export.
+
+Nếu không thể thực hiện kiểm thử thực tế do thiếu API key, quota, tài khoản hoặc môi trường provider, phải nêu rõ. Không được coi mock test là live test.
+
+## 9. Tiêu chí hoàn thành
+
+Chỉ báo cáo hoàn thành tổng thể khi:
+
+- M4–M10 đã triển khai đủ phạm vi.
+- Các giai đoạn kết nối được với nhau.
+- Dữ liệu được lưu và khôi phục đúng.
+- Approval và dependency hoạt động.
+- Các workflow cũ vẫn hoạt động.
+- Không có lỗi nghiêm trọng trong tests, lint và build.
+- Có thể thực hiện quy trình từ Project Setup đến Export trong môi trường kiểm thử.
+
+Nếu có chức năng chưa hoàn thiện, hãy phân loại:
+- Hoàn thành và đã kiểm thử.
+- Hoàn thành nhưng chỉ kiểm thử bằng mock.
+- Chưa hoàn thành.
+- Bị chặn bởi dịch vụ hoặc điều kiện bên ngoài.
+
+## 10. Báo cáo cuối cùng
+
+Báo cáo cần có:
+
+1. Tổng quan các chức năng đã hoàn thành.
+2. Danh sách file được tạo và sửa.
+3. Kiến trúc tổng thể sau khi hoàn thiện.
+4. Cách dữ liệu di chuyển qua các giai đoạn.
+5. Cách tích hợp từng provider.
+6. Cách quản lý queue và video generation.
+7. Cách quản lý voice, audio và timeline.
+8. Cách export và tích hợp CapCut.
+9. Kết quả tất cả tests.
+10. Những tính năng đã kiểm thử API thật.
+11. Những tính năng còn phụ thuộc API key hoặc tài khoản.
+12. Những hạn chế còn tồn tại.
+
+MỤC TIÊU CUỐI CÙNG:
+
+Biến Xưởng Video AI hiện tại thành một hệ thống YouTube Production hoàn chỉnh, có thể đi từ ý tưởng, kịch bản, Visual Bible, Scene/Shot, storyboard, tạo video hàng loạt, voice-over, subtitle, timeline đến xuất sản phẩm cuối cùng.
+
+Không tạo dự án mới. Không viết lại từ đầu. Tiếp tục phát triển trực tiếp trên codebase hiện tại.

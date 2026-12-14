@@ -1,0 +1,24 @@
+# Deploy server công khai (PaaS / VPS có Docker)
+#
+# Biến môi trường BẮT BUỘC đặt trên nền tảng (không commit vào repo):
+#   GEMINI_API_KEY, GEMINI_MODEL, ELEVENLABS_API_KEY, ELEVENLABS_MODEL,
+#   KLING_BASE_URL, KLING_API_KEY (key Kling đầu tiên, nhập vào DB lần đầu),
+#   STUDIO_TOKEN, PUBLIC_URL (vd. https://api.ten-mien-cua-ban)
+#
+# Volume: mount /app/data để giữ admin.sqlite3 và các lượt chạy.
+
+services:
+  studio-server:
+    build: .
+    container_name: studio-server
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+    environment:
+      STUDIO_HOST: 0.0.0.0
+      STUDIO_PORT: "8787"
+      STUDIO_DATA_DIR: /app/data/runs
+    volumes:
+      - ./data:/app/data
